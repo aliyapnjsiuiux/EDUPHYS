@@ -114,7 +114,7 @@ Contoh berikut menjalankan seeder dari root. Nilai Student berisi spasi; tanda k
 
 ```powershell
 $env:NODE_ENV = 'development'
-$env:DEMO_STUDENT_PASSWORD = 'aliya 123'
+$env:DEMO_STUDENT_PASSWORD = 'aliya123'
 $env:DEMO_TEACHER_PASSWORD = 'TeacherDemo123!'
 $env:DEMO_ADMIN_PASSWORD = 'AdminDemo123!'
 
@@ -127,7 +127,7 @@ Remove-Item Env:NODE_ENV, Env:DEMO_STUDENT_PASSWORD, Env:DEMO_TEACHER_PASSWORD, 
 
 ```cmd
 set "NODE_ENV=development"
-set "DEMO_STUDENT_PASSWORD=aliya 123"
+set "DEMO_STUDENT_PASSWORD=aliya123"
 set "DEMO_TEACHER_PASSWORD=TeacherDemo123!"
 set "DEMO_ADMIN_PASSWORD=AdminDemo123!"
 
