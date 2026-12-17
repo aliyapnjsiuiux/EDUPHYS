@@ -1,0 +1,2 @@
+ALTER TABLE class_members
+ ADD COLUMN IF NOT EXISTS left_at DATETIME NULL AFTER joined_at;

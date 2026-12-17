@@ -1,0 +1,3 @@
+ALTER TABLE materials
+ ADD COLUMN IF NOT EXISTS learning_data JSON NULL AFTER content,
+ ADD COLUMN IF NOT EXISTS media_json JSON NULL AFTER status;

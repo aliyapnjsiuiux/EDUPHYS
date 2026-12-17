@@ -1,0 +1,2 @@
+ALTER TABLE classes
+ ADD COLUMN IF NOT EXISTS description VARCHAR(500) NULL AFTER name;
