@@ -9,92 +9,172 @@ EDUPHYS adalah aplikasi pembelajaran fisika berbasis React, Express, dan MariaDB
 - Database: MariaDB XAMPP melalui konfigurasi environment; proyek diverifikasi pada MariaDB 10.4.32 dan database `eduphys_db`
 - Email: SMTP opsional untuk lingkungan pengembangan; wajib untuk registrasi/verifikasi dan pemulihan kata sandi
 
-## Prasyarat
+## DEMO SETUP — dari clone sampai login
 
-- Node.js 20+ dan npm
-- XAMPP dengan layanan MariaDB berjalan; versi database aktual dapat diperiksa dengan `SELECT VERSION();`
-- Server SMTP yang dapat diakses (untuk fitur akun)
+### A. Prasyarat
 
-## Instalasi dan konfigurasi
+- Node.js 20 atau lebih baru dan npm.
+- XAMPP dengan layanan MariaDB aktif.
+- Browser modern.
+- Koneksi internet untuk mengunduh dependency.
 
-1. Pasang dependency:
+SMTP tidak diperlukan untuk menjalankan aplikasi atau menggunakan akun demo yang sudah terverifikasi. SMTP diperlukan jika ingin menguji registrasi Student atau reset password yang mengirim email.
+
+### B. Clone repository
+
+```powershell
+git clone https://github.com/aliyapnjsiuiux/EDUPHYS.git
+cd EDUPHYS
+```
+
+### C. Instal dependency
+
+Jalankan dari folder root `EDUPHYS`:
+
+```powershell
+npm install
+npm install --prefix client
+npm install --prefix server
+```
+
+Atau gunakan script root `npm run install:all`.
+
+Struktur penting: `client\` berisi React/Vite, `server\` berisi Express API, `shared\` berisi data pembelajaran bersama, dan `database\` berisi schema serta migration.
+
+### D. Konfigurasi environment
+
+Salin template tanpa menimpa file konfigurasi yang sudah ada:
+
+```powershell
+if (-not (Test-Path server\.env)) { Copy-Item server\.env.example server\.env } else { Write-Output 'server\.env sudah ada; file tidak diubah.' }
+```
+
+Di Windows CMD:
+
+```cmd
+if not exist server\.env copy server\.env.example server\.env
+```
+
+Isi `server\.env` sesuai XAMPP lokal. Contoh berikut adalah template, bukan secret siap pakai:
+
+```dotenv
+PORT=4000
+CLIENT_ORIGIN=http://localhost:5173
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=eduphys_db
+JWT_SECRET=GANTI_DENGAN_SECRET_ACAK
+JWT_EXPIRES_IN=8h
+EMAIL_MODE=disabled
+```
+
+- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: alamat dan kredensial MariaDB XAMPP. Sesuaikan port/kata sandi dengan instalasi lokal; jangan membagikan kata sandi database.
+- `JWT_SECRET`: buat secret acak sekurangnya 32 karakter. Contoh membuat 48 byte acak dengan Node.js:
+
+  ```powershell
+  node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+  ```
+
+  Ganti nilai placeholder dengan hasil lokal tersebut; jangan menaruh secret asli di README, source code, atau chat.
+- `JWT_EXPIRES_IN`: masa berlaku token, misalnya `8h`.
+- `CLIENT_ORIGIN`: origin frontend yang diizinkan, biasanya `http://localhost:5173`.
+- `EMAIL_MODE=disabled`: aplikasi tetap dapat dijalankan dan akun demo dapat login; fitur yang memerlukan email akan menyatakan layanan email belum tersedia.
+- `EMAIL_MODE=smtp`: untuk mengirim email, lengkapi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, dan `EMAIL_FROM`.
+
+`server\.env` diabaikan Git. Jangan mengunggahnya atau membagikan secret yang tersimpan di dalamnya. `.env.example` hanya berisi nilai contoh dan kolom password demo kosong.
+
+### E. Siapkan database
+
+1. Buka XAMPP Control Panel dan jalankan MariaDB/MySQL. Port default project adalah `3306`; samakan dengan `DB_PORT`.
+2. `database\schema.sql` membuat `eduphys_db` dan tabel dasar dengan `CREATE DATABASE/TABLE IF NOT EXISTS`. Jika database belum ada, impor schema dari root project:
 
    ```powershell
-   npm install
-   npm install --prefix client
-   npm install --prefix server
+   cmd /c "C:\xampp\mysql\bin\mysql.exe -u root -p < database\schema.sql"
    ```
 
-2. Salin template environment server:
+   Sesuaikan path XAMPP jika terpasang di lokasi lain. Alternatifnya, impor `database\schema.sql` melalui phpMyAdmin. Jika database sudah berisi data, jangan menghapus database; schema ini tidak menjalankan `DROP` atau reset data.
+3. Setelah schema dasar tersedia dan `server\.env` sudah benar, jalankan migration tambahan:
 
    ```powershell
-   Copy-Item server\.env.example server\.env
+   npm run migrate
    ```
 
-3. Buat nilai `JWT_SECRET` acak yang sekurangnya 32 karakter. Contoh pembangkitannya:
+   Urutannya adalah schema dasar dahulu, lalu migration. Migration dicatat di `schema_migrations`, aman dijalankan ulang, dan tidak menghapus data lama. Server juga memeriksa migration saat startup.
+4. Setelah server berjalan, koneksi dapat diperiksa melalui [http://localhost:4000/api/health](http://localhost:4000/api/health).
 
-   ```powershell
-   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-   ```
+### F. Buat akun demo
 
-4. Isi `server\.env`:
+Seeder yang sudah ada memakai bcrypt 12 rounds, satu transaksi dengan rollback saat gagal, dan hanya berjalan jika `NODE_ENV=development`. Seeder membuat akun dalam status aktif dan terverifikasi tanpa SMTP. Akun tidak dibuat otomatis saat server dimulai.
 
-   - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: koneksi ke MySQL/MariaDB XAMPP. Template memakai `127.0.0.1:3306`; sesuaikan dengan port dan kredensial XAMPP lokal.
-   - `JWT_SECRET`: secret acak; nilai contoh akan ditolak saat startup.
-   - `JWT_EXPIRES_IN`: durasi token, misalnya `8h`.
-   - `CLIENT_ORIGIN`: origin frontend yang diizinkan CORS.
-   - `EMAIL_MODE=disabled`: mode lokal aman. Server tetap dapat berjalan, tetapi registrasi dan pemulihan kata sandi tidak mengklaim email terkirim dan mengembalikan status layanan belum tersedia.
-   - `EMAIL_MODE=smtp`: aktifkan email dengan mengisi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, dan `EMAIL_FROM`.
+Contoh berikut menjalankan seeder dari root. Nilai Student berisi spasi; tanda kutip PowerShell dan sintaks `set "NAMA=nilai"` CMD menjaga spasi itu tetap menjadi bagian password.
 
-   Jangan masukkan file `server\.env` ke version control atau membagikan secret-nya.
+**PowerShell:**
 
-## Struktur folder
+```powershell
+$env:NODE_ENV = 'development'
+$env:DEMO_STUDENT_PASSWORD = 'aliya 123'
+$env:DEMO_TEACHER_PASSWORD = 'TeacherDemo123!'
+$env:DEMO_ADMIN_PASSWORD = 'AdminDemo123!'
 
-- `client\src\pages` — halaman materi, simulasi, kuis, autentikasi, dan dashboard.
-- `client\src\physics` — perhitungan GLB, GLBB, parabola, dan contoh soal.
-- `client\test` — unit test frontend.
-- `server\src\routes` — endpoint autentikasi, konten, dan administrasi.
-- `server\src\services` — layanan kuis, email, dashboard, media, dan laporan Excel.
-- `server\src\middleware` — autentikasi dan pembatasan akses.
-- `database\schema.sql` dan `database\migrations` — schema dasar dan migrasi tambahan.
+npm run seed:demo
 
-## Database dan migration
+Remove-Item Env:NODE_ENV, Env:DEMO_STUDENT_PASSWORD, Env:DEMO_TEACHER_PASSWORD, Env:DEMO_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+```
 
-1. Buat/import database awal. `database\schema.sql` membuat tabel jika belum ada dan menambahkan seed awal hanya jika data yang sama belum tersedia:
+**Windows CMD:**
 
-   ```powershell
-   cmd /c "mysql -u root -p < database\schema.sql"
-   ```
+```cmd
+set "NODE_ENV=development"
+set "DEMO_STUDENT_PASSWORD=aliya 123"
+set "DEMO_TEACHER_PASSWORD=TeacherDemo123!"
+set "DEMO_ADMIN_PASSWORD=AdminDemo123!"
 
-   Schema memakai nama database `eduphys_db`; jika memakai nama lain, sesuaikan perintah `CREATE DATABASE` dan `USE` di bagian awal schema. Schema tidak menjatuhkan tabel atau mereset data.
+npm run seed:demo
 
-2. Jalankan migration tambahan setelah tabel dasar tersedia. `002_material_media.sql` menambahkan metadata materi/media, `003_quiz_lifecycle.sql` menambahkan snapshot dan konfigurasi kuis, `004_class_description.sql` menambahkan deskripsi kelas, dan `005_class_membership_lifecycle.sql` menambahkan penanda keluar anggota agar histori kelas tetap tersimpan:
+set "NODE_ENV="
+set "DEMO_STUDENT_PASSWORD="
+set "DEMO_TEACHER_PASSWORD="
+set "DEMO_ADMIN_PASSWORD="
+```
 
-   ```powershell
-   npm run migrate --prefix server
-   ```
+Password harus minimal 8 karakter dan maksimal 72 byte UTF-8. Jika email sudah ada, seeder melewatinya tanpa mengubah nama, password, role, status, maupun data lainnya; kredensial akun lama tetap berlaku. Karena itu, hasil pada database yang sudah berisi akun dapat berbeda dari tabel kredensial di bawah. Untuk menjalankan langsung dari folder server, script yang sama tersedia sebagai `npm run seed:demo --prefix server`.
 
-   Migration dicatat dalam `schema_migrations`, aman dijalankan ulang, dan tidak menghapus data lama. Server juga menjalankan migration saat startup. Perubahan migrasi kuis hanya menambah kolom dan tidak mereset percobaan lama.
+### G. Kredensial akun demo lokal
 
-## Menjalankan aplikasi
+| Student | Dwi Aliyah | [aliya@gmail.com](aliya@gmail.com) | `aliya123` |
+| Guru | Guru Demo EDUPHYS | [teacher@eduphys.local](teacher@eduphys.local) | `TeacherDemo123!` |
+| Admin | Admin EDUPHYS | [admin@eduphys.local](admin@eduphys.local) | `AdminDemo123!` |
 
-Dari root project:
+Nama role yang terlihat di aplikasi adalah **Student**, **Guru**, dan **Admin**. Backend/database tetap menggunakan nilai `siswa`, `guru`, dan `admin`. Pilih role yang sesuai saat login. Student masuk ke dashboard Student, Guru ke dashboard Guru, dan Admin ke dashboard Admin. Admin dapat menonaktifkan akun demo melalui menu Pengguna; pembatasan RBAC tetap diperiksa backend.
+
+### H. Jalankan aplikasi
+
+Dari root project, dengan XAMPP aktif dan `server\.env` sudah diisi:
 
 ```powershell
 npm run dev
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:4000/api/health
+Script root menjalankan backend dan frontend bersama-sama:
 
-Untuk production:
+- Frontend: [http://localhost:5173](http://localhost:5173)
+- Backend health check: [http://localhost:4000/api/health](http://localhost:4000/api/health)
+
+Server memvalidasi environment, menguji koneksi database, lalu menjalankan migration yang belum tercatat. Untuk production build frontend: `npm run build --prefix client`; untuk backend production: `npm start --prefix server`.
+
+### I. Pengujian
+
+Jalankan dari root:
 
 ```powershell
+npm test --prefix client
+npm test --prefix server
 npm run build --prefix client
-npm start --prefix server
 ```
 
-Server memvalidasi konfigurasi wajib, menguji koneksi MySQL, lalu menjalankan migration. Jika environment atau database belum siap, startup gagal dengan pesan yang menyebut konfigurasi yang perlu diperiksa tanpa mencetak nilai secret.
+Database yang digunakan aplikasi tetap MariaDB XAMPP dan nama default-nya `eduphys_db`.
 
 ## Materi, media, dan progres belajar
 
@@ -110,7 +190,7 @@ Server memvalidasi konfigurasi wajib, menguji koneksi MySQL, lalu menjalankan mi
 - Pendaftaran publik hanya membuat akun siswa; verifikasi email diperlukan sebelum login.
 - Kata sandi minimal 8 karakter dan dibatasi 72 byte UTF-8 untuk mencegah pemotongan diam-diam oleh bcrypt.
 - Tautan verifikasi dan reset password disimpan sebagai hash di database dan kedaluwarsa setelah 60 menit.
-- Form login meminta pilihan Student, Teacher, atau Admin. Backend memetakan pilihan itu ke role database (`siswa`, `guru`, `admin`) dan menolak ketidakcocokan setelah memverifikasi password; middleware tetap membaca role dan status akun terkini dari database.
+- Form login meminta pilihan Student, Guru, atau Admin. Backend memetakan pilihan itu ke role database (`siswa`, `guru`, `admin`) dan menolak ketidakcocokan setelah memverifikasi password; middleware tetap membaca role dan status akun terkini dari database.
 - Akun guru dibuat oleh admin melalui `POST /api/admin/users/teachers`; akun tersebut juga perlu verifikasi email.
 - Akun admin awal perlu disiapkan operator berwenang secara terkontrol.
 - Login gagal kelima pada akun aktif memulai penguncian 15 menit. Login berhasil mereset penghitung kegagalan.
@@ -120,30 +200,6 @@ Server memvalidasi konfigurasi wajib, menguji koneksi MySQL, lalu menjalankan mi
 - Guru dapat membuat kelas dengan kode unik, mengubah deskripsi/status, melihat anggota dan laporan, serta mengeluarkan anggota tanpa menghapus riwayat kuis atau progres. Siswa dapat bergabung dengan kode aktif atau keluar kelas; penanda keluar disimpan dan rejoin mengaktifkan kembali keanggotaan yang sama tanpa mengganti waktu bergabung awal atau membuat baris duplikat.
 - Laporan guru dapat diunduh sebagai workbook `.xlsx` berisi ringkasan, siswa, percobaan kuis, perbandingan kuis, analisis soal, dan progres materi. Endpoint memeriksa kepemilikan kelas di backend.
 - Dashboard admin menyediakan ringkasan pengguna, pencarian/filter role dan status, pembuatan akun guru, perubahan status/role, serta log aktivitas. Backend mencegah admin aktif terakhir dinonaktifkan atau diturunkan rolenya.
-
-### Akun dummy lokal Teacher dan Admin
-
-Seeder hanya berjalan dengan `NODE_ENV=development`, memerlukan kata sandi melalui environment, meng-hash kata sandi menggunakan bcrypt, dan melewati email yang sudah ada tanpa mengubah role, password, atau kolom lain. Seeder tidak membuat akun Student dan tidak dijalankan saat server mulai.
-
-Jalankan di PowerShell setelah MariaDB XAMPP dan tabel `users` siap:
-
-```powershell
-$env:NODE_ENV = 'development'
-$env:DEMO_TEACHER_PASSWORD = 'TeacherDemo123!'
-$env:DEMO_ADMIN_PASSWORD = 'AdminDemo123!'
-npm run seed:demo --prefix server
-Remove-Item Env:NODE_ENV
-Remove-Item Env:DEMO_TEACHER_PASSWORD
-Remove-Item Env:DEMO_ADMIN_PASSWORD
-```
-
-Kredensial khusus database lokal:
-1. Guru: Guru Demo EDUPHYS | `teacher@eduphys.local` | `TeacherDemo123!`
-2. Admin: Admin EDUPHYS | `admin@eduphys.local` | `AdminDemo123!`
-
-Gunakan akun tersebut hanya untuk demo lokal. Seeder tidak mereset akun yang telah ada; jika email sudah terdaftar, password dan role akun itu mungkin tidak sama dengan kredensial demo. Untuk menonaktifkan akun, masuk sebagai Admin ke **Pengguna**, ubah status akun demo menjadi nonaktif, lalu simpan. Sistem menolak penonaktifan jika itu akan menonaktifkan satu-satunya Admin aktif; aktifkan Admin lain melalui prosedur operator berwenang terlebih dahulu. Seeder berikutnya akan melewati akun nonaktif tanpa mengaktifkan atau mengubahnya kembali.
-
-Akun Student tetap dibuat melalui **Daftar** (`/register`) dan harus memverifikasi email sebelum login. Mode `EMAIL_MODE=disabled` menolak registrasi; aktifkan SMTP lokal terlebih dahulu untuk menjalankan alur registrasi end-to-end.
 
 ## Kuis dan evaluasi
 
@@ -204,7 +260,7 @@ Untuk memverifikasi tahap dashboard/kelas/laporan setelah menyiapkan MariaDB XAM
 
 Tahap final mencakup audit dan smoke test alur guest/siswa/guru/admin, pengujian rumus dan grafik fisika, perbaikan overflow simulasi pada layar kecil, pembaruan status autentikasi pada navigasi, dan pemisahan bundle berdasarkan route. Ringkasan skenario, hasil pengujian, keterbatasan, endpoint, dan langkah menjalankan ada di [FINAL_REPORT.md](./FINAL_REPORT.md).
 
-Akun demo Teacher dan Admin hanya disediakan melalui seeder development yang dijelaskan di atas. Konfigurasikan email melalui SMTP sebelum menguji registrasi/verifikasi Student end-to-end. Jangan mengaktifkan atau memakai akun admin produksi untuk demonstrasi tanpa prosedur operasional yang aman.
+Akun demo Student, Guru, dan Admin hanya disediakan melalui seeder development yang dijelaskan di atas. Konfigurasikan email melalui SMTP sebelum menguji registrasi/verifikasi Student end-to-end. Jangan mengaktifkan atau memakai akun Admin produksi untuk demonstrasi tanpa prosedur operasional yang aman.
 
 ## Batasan yang diketahui
 

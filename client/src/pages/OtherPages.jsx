@@ -84,7 +84,7 @@ function ExampleCard({ item, color }) {
 }
 const loginRoles = [
   { value: 'student', label: 'Student', description: 'Akses materi, simulasi, kuis, dan progres pembelajaran.', icon: GraduationCap },
-  { value: 'teacher', label: 'Teacher', description: 'Kelola materi, soal, kuis, kelas, dan laporan pembelajaran.', icon: Presentation },
+  { value: 'teacher', label: 'Guru', description: 'Kelola materi, soal, kuis, kelas, dan laporan pembelajaran.', icon: Presentation },
   { value: 'admin', label: 'Admin', description: 'Kelola pengguna, hak akses, dan aktivitas sistem.', icon: ShieldCheck },
 ];
 

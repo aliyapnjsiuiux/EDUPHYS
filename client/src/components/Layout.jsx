@@ -23,7 +23,7 @@ const navigationByRole = {
   admin: [...publicNavigation, ['Pengguna', '/admin/pengguna'], ['Aktivitas', '/admin/aktivitas']],
 };
 
-const roleLabels = { siswa: 'Student', guru: 'Teacher', admin: 'Admin' };
+const roleLabels = { siswa: 'Student', guru: 'Guru', admin: 'Admin' };
 const dashboardPaths = { siswa: '/progres', guru: '/guru', admin: '/admin' };
 
 function readStoredUser() {
@@ -46,6 +46,7 @@ export function Header() {
   const token = localStorage.getItem('eduphys_token');
   const role = token ? localStorage.getItem('eduphys_role') : null;
   const user = token ? readStoredUser() : {};
+  const displayName = typeof user.name === 'string' ? user.name.trim() : '';
   const nav = navigationByRole[role] || publicNavigation;
 
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -86,8 +87,8 @@ export function Header() {
       <div className="header-actions">
         {token ? (
           <>
-            <div className="user-identity" aria-label={`${user.name || 'Pengguna'}, ${roleLabels[role] || 'akun'}`}>
-              <strong>{user.name || 'Pengguna'}</strong>
+            <div className="user-identity" aria-label={`${displayName || 'Pengguna'}, ${roleLabels[role] || 'akun'}`}>
+              <strong>{displayName || 'Pengguna'}</strong>
               <small>{roleLabels[role] || 'Akun'}</small>
             </div>
             <Link className="text-link dashboard-link" to={dashboardPaths[role] || '/'}>Dashboard <MoveRight size={15} /></Link>

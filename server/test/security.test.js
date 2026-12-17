@@ -17,6 +17,7 @@ test('email and password validation enforce backend bounds', () => {
   assert.equal(isValidEmail('invalid-address'), false);
   assert.equal(isValidEmail(`a${'x'.repeat(190)}@example.id`), false);
   assert.equal(isValidPassword('minimal8'), true);
+  assert.equal(isValidPassword('aliya 123'), true);
   assert.equal(isValidPassword('short'), false);
   assert.equal(isValidPassword('x'.repeat(73)), false);
   assert.equal(isValidPassword('é'.repeat(36)), true);

@@ -4,6 +4,12 @@ import { isValidPassword } from './security/tokens.js';
 
 const demoAccounts = [
   {
+    name: 'Dwi Aliyah',
+    email: 'aliya@gmail.com',
+    role: 'siswa',
+    password: process.env.DEMO_STUDENT_PASSWORD,
+  },
+  {
     name: 'Guru Demo EDUPHYS',
     email: 'teacher@eduphys.local',
     role: 'guru',
@@ -23,7 +29,7 @@ async function seedDemoAccounts() {
   }
 
   if (demoAccounts.some((account) => !isValidPassword(account.password))) {
-    throw new Error('Isi DEMO_TEACHER_PASSWORD dan DEMO_ADMIN_PASSWORD dengan kata sandi minimal 8 karakter (maksimal 72 byte UTF-8).');
+    throw new Error('Isi DEMO_STUDENT_PASSWORD, DEMO_TEACHER_PASSWORD, dan DEMO_ADMIN_PASSWORD dengan kata sandi minimal 8 karakter (maksimal 72 byte UTF-8).');
   }
 
   const connection = await db.getConnection();
@@ -33,7 +39,7 @@ async function seedDemoAccounts() {
     await connection.beginTransaction();
     for (const account of demoAccounts) {
       const [existing] = await connection.execute(
-        'SELECT id FROM users WHERE email=? LIMIT 1',
+        'SELECT id FROM users WHERE email=? LIMIT 1 FOR UPDATE',
         [account.email],
       );
       if (existing.length) {
@@ -43,12 +49,14 @@ async function seedDemoAccounts() {
       }
 
       const passwordHash = await bcrypt.hash(account.password, 12);
-      await connection.execute(
+      const [result] = await connection.execute(
         'INSERT INTO users(name,email,password_hash,role,is_verified,status) VALUES(?,?,?,?,1,\'aktif\')',
         [account.name, account.email, passwordHash, account.role],
       );
-      created += 1;
-      console.log(`Akun demo ${account.email} dibuat.`);
+      if (result.affectedRows === 1) {
+        created += 1;
+        console.log(`Akun demo ${account.email} dibuat.`);
+      }
     }
     await connection.commit();
     console.log(`Seeder selesai. Dibuat: ${created}; dilewati karena sudah ada: ${skipped}.`);
